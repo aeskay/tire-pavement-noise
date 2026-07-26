@@ -44,13 +44,45 @@ export const Transcriber: React.FC = () => {
     }
   };
 
-  const handleWebFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleFileDrop = (file: File) => {
+    if (window.electronAPI) {
+      const filePath = (file as any).path;
+      if (filePath) {
+        setAudioFile({ filePath, name: file.name });
+        setWebFile(null);
+        setTranscription(null);
+      } else {
+        alert("Could not get file path.");
+      }
+    } else {
       setAudioFile({ filePath: file.name, name: file.name });
       setWebFile(file);
       setTranscription(null);
     }
+  };
+
+  const handleWebFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFileDrop(file);
+  };
+
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const onDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFileDrop(file);
   };
 
   const handleTranscribe = async () => {
@@ -218,15 +250,22 @@ export const Transcriber: React.FC = () => {
               type="file" 
               ref={fileInputRef} 
               style={{ display: 'none' }} 
-              accept="audio/*" 
+              accept="audio/*,.mpeg,.mp4,.webm,.m4a,.mp3,.wav,.ogg,.flac,.aac" 
               onChange={handleWebFileChange} 
             />
             <button
               onClick={handleSelectFile}
-              className="w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-lg py-6 bg-slate-50 hover:bg-slate-100 hover:border-blue-400 transition-colors"
+              onDragOver={onDragOver}
+              onDragLeave={onDragLeave}
+              onDrop={onDrop}
+              className={`w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-lg py-6 transition-colors ${
+                isDragging 
+                  ? 'border-blue-500 bg-blue-50' 
+                  : 'border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-blue-400'
+              }`}
             >
-              <FolderOpen size={28} className="text-slate-400" />
-              <span className="text-sm text-blue-600 font-medium">Browse for audio file</span>
+              <FolderOpen size={28} className={isDragging ? 'text-blue-500' : 'text-slate-400'} />
+              <span className="text-sm text-blue-600 font-medium">Browse or drop audio file</span>
               <span className="text-xs text-slate-400">MP3, WAV, M4A, FLAC, AAC, MPEG</span>
             </button>
             {audioFile && (
