@@ -9,6 +9,7 @@ export interface RTAMetadata {
   thd?: number;
   snr?: number;
   enob?: number;
+  generated?: boolean;
 }
 
 export interface RTAData {

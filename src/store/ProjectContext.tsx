@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, type ReactNode } from 'react';
-import { type SPLLogData, parseRTA, parseSPLLog } from '../lib/parsers';
+import { type SPLLogData, parseRTA, parseSPLLog, type RTAMetadata } from '../lib/parsers';
 import { processRTAData, processSPLLogData, computeAverageRTA, type BandResult, type SPLLogResult } from '../lib/acousticEngine';
 
 export interface ChartAxisSettings {
@@ -17,7 +17,7 @@ const DEFAULT_CHART_SETTINGS: ChartAxisSettings = {
 export interface RTAFileEntry {
   id: string;
   fileName: string;
-  metadata: Record<string, string>;
+  metadata: RTAMetadata;
   data: { f: number; spl: number }[];
   results: { bands: BandResult[]; overallDbA: number };
 }
@@ -128,7 +128,7 @@ export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children })
       const newFile: RTAFileEntry = {
         id: `avg-${Date.now()}`,
         fileName: 'AVERAGE.txt',
-        metadata: { isOneThirdOctave: 'true', generated: 'true' },
+        metadata: { isOneThirdOctave: true, generated: true },
         data: avgData,
         results,
       };
