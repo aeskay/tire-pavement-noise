@@ -14,6 +14,8 @@ export const Transcriber: React.FC = () => {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [transcription, setTranscription] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ label: string; percent: number }>({ label: '', percent: 0 });
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [webFile, setWebFile] = useState<File | null>(null);
 
   React.useEffect(() => {
     if (!window.electronAPI) return;
@@ -34,10 +36,20 @@ export const Transcriber: React.FC = () => {
       if (filePath) {
         const name = filePath.split('\\').pop() || filePath.split('/').pop() || filePath;
         setAudioFile({ filePath, name });
+        setWebFile(null);
         setTranscription(null);
       }
     } else {
-      alert('Audio transcription requires the Desktop app.');
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleWebFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setAudioFile({ filePath: file.name, name: file.name });
+      setWebFile(file);
+      setTranscription(null);
     }
   };
 
@@ -52,21 +64,68 @@ export const Transcriber: React.FC = () => {
     setProgress({ label: 'Starting...', percent: 0 });
 
     try {
-      const result = await window.electronAPI.transcribeAudio({
-        filePath: audioFile.filePath,
-        apiKey,
-        language,
-        provider
-      });
-
-      if (result && result.text) {
-        setTranscription(result.text);
+      if (window.electronAPI) {
+        const result = await window.electronAPI.transcribeAudio({
+          filePath: audioFile.filePath,
+          apiKey,
+          language,
+          provider
+        });
+  
+        if (result && result.text) {
+          setTranscription(result.text);
+        } else {
+          throw new Error('No transcription returned from API.');
+        }
       } else {
-        throw new Error('No transcription returned from API.');
+        if (!webFile) throw new Error("No file selected.");
+        
+        if (webFile.size > 25 * 1024 * 1024) {
+          throw new Error("File is too large (max 25MB). Please use the Desktop app to transcribe larger files.");
+        }
+
+        setProgress({ label: 'Uploading to API...', percent: 0 });
+        
+        let apiPct = 0;
+        const apiTimer = setInterval(() => {
+          apiPct = Math.min(90, apiPct + Math.random() * 6);
+          setProgress({ label: `Transcribing... ${Math.round(apiPct)}%`, percent: Math.round(apiPct) });
+        }, 1500);
+
+        const formData = new FormData();
+        formData.append('file', webFile);
+        formData.append('model', provider === 'groq' ? 'whisper-large-v3-turbo' : 'whisper-1');
+        if (language) formData.append('language', language);
+
+        const baseURL = provider === 'groq' ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions';
+
+        const res = await fetch(baseURL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: formData
+        });
+
+        clearInterval(apiTimer);
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `API Error: ${res.status} ${res.statusText}`);
+        }
+
+        const data = await res.json();
+        if (data && data.text) {
+          setProgress({ label: 'Done!', percent: 100 });
+          setTranscription(data.text);
+        } else {
+          throw new Error('No transcription returned from API.');
+        }
       }
     } catch (e: any) {
       console.error(e);
       alert('Transcription failed: ' + e.message);
+      setProgress({ label: 'Failed', percent: 0 });
     } finally {
       setIsTranscribing(false);
     }
@@ -155,6 +214,13 @@ export const Transcriber: React.FC = () => {
 
           <div className="space-y-2 flex-1">
             <label className="block text-sm font-medium text-slate-700">Audio File</label>
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              style={{ display: 'none' }} 
+              accept="audio/*" 
+              onChange={handleWebFileChange} 
+            />
             <button
               onClick={handleSelectFile}
               className="w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-lg py-6 bg-slate-50 hover:bg-slate-100 hover:border-blue-400 transition-colors"
