@@ -227,7 +227,7 @@ export const Transcriber: React.FC = () => {
             >
               <FolderOpen size={28} className="text-slate-400" />
               <span className="text-sm text-blue-600 font-medium">Browse for audio file</span>
-              <span className="text-xs text-slate-400">MP3, WAV, M4A, FLAC, AAC</span>
+              <span className="text-xs text-slate-400">MP3, WAV, M4A, FLAC, AAC, MPEG</span>
             </button>
             {audioFile && (
               <div className="p-2 bg-blue-50 text-blue-700 rounded text-sm flex items-center gap-2">

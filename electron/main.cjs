@@ -104,7 +104,7 @@ ipcMain.handle('dialog:openRawFiles', async () => {
 ipcMain.handle('dialog:openAudioFile', async () => {
   const options = {
     properties: ['openFile'],
-    filters: [{ name: 'Audio Files', extensions: ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac'] }],
+    filters: [{ name: 'Audio Files', extensions: ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac', 'mpeg', 'mp4', 'webm'] }],
   };
   if (lastOpenDirectory) options.defaultPath = lastOpenDirectory;
 
